@@ -187,7 +187,7 @@ def ld_core(job_title):
             del r['endDate']
     nodes = [
         node(p, name=p['name'], jobTitle=job_title, email='mailto:' + p['email'], telephone=p['telephone'],
-             url=P_URL, sameAs=[p['instagram']['url'], C_URL], memberOf=roles,
+             url=P_URL, sameAs=[p['instagram']['url'], C_URL], memberOf=roles, award=[x['name'] for x in D['awards']],
              knowsAbout=[ref(s['id']) for s in D['skills']] + [ref(x['id']) for x in D['tools']],
              subjectOf=ref(p['showreel']['id'])),
         node(p['showreel'], name=p['showreel']['name'], contentUrl=p['showreel']['url'], thumbnailUrl=p['showreel']['thumbnail'],
@@ -446,7 +446,7 @@ def p_partners():
 def timeline_items():
     # 학력은 이력서처럼 기간 옆에 마지막 예정 일정(예: 2029.02 졸업 예정)을 붙임
     edu = [dict(e, short=f'{e["short"]} · {ym(e["milestones"][-1]["date"])} {e["milestones"][-1]["label"]}') for e in D['education']]
-    return by_period([r for r in D['positions'] if r.get('short')] + edu)
+    return by_period([r for r in D['positions'] if r.get('short')] + D['awards'] + edu)
 
 
 def p_profile():
@@ -701,8 +701,9 @@ def cv_top(key):
     def roles(section):
         return '\n'.join(entry(span(r['start'], r.get('end')), r['roleName'], r.get('orgLine') or ENT[r['org']]['name'], r['body'])
                          for r in by_period([r for r in D['positions'] if r['section'] == section]))
+    awards = '\n'.join(entry(span(x['start'], x['end']), x['name'], x['orgLine'], x.get('body')) for x in by_period(D['awards']))
     return '\n\n'.join([head, sec('summary', '소개', f'  <p>{t(pg["summary"])}</p>', 'summary'), sec('edu', '학력', edu),
-                        sec('exp', '경력', roles('experience')), sec('proj', '프로젝트', roles('project'))])
+                        sec('exp', '경력', roles('experience')), sec('proj', '프로젝트', roles('project')), sec('awards', '수상', awards)])
 
 
 def cv_work(x):
@@ -796,6 +797,8 @@ def llms_cv():
     out += [f'- [{PAGES[k]["title"]}]({C_URL}{PAGES[k]["path"]}): {PAGES[k]["description"]} 역할 표기: {PAGES[k]["role"]}' for k in ('cv:index', 'cv:di', 'cv:inhouse')]
     out += [f'- [포트폴리오]({P_URL}): {SITES["portfolio"]["summary"]}', '', '## 경력 · 프로젝트', '']
     out += [f'- {span(r["start"], r.get("end"))} · {r["roleName"]} · {r.get("orgLine") or ENT[r["org"]]["name"]}. {r["body"]}' for r in by_period(D['positions'])]
+    out += ['', '## 수상', '']
+    out += [f'- {span(x["start"], x["end"])} · {x["name"]} · {x["orgLine"]}' for x in by_period(D['awards'])]
     out += ['', '## 주요 작업', '']
     out += [llms_work(w) for w in by_year(D['works'])]
     out += ['', '## 기술', '']
